@@ -1,59 +1,58 @@
-# Height Maps
+# Heightmap
 
-> Created with Three.js.
+A little landscape, made from noise. Open [Heightmap](https://heightmap.petarbojinov.com/) to explore a fresh cloud-like terrain on every visit.
 
-![heightmap](https://i.imgur.com/OgAfytH.png)
+Choose **Clouds**, **Dunes**, or **Ridges**, then use **New landscape** to generate another. Switch between the shaded surface and wireframe, drag to orbit, pinch or scroll to zoom, and reset the view with the arrow button. With the canvas focused, arrow keys rotate and `+` / `-` zoom.
 
-Using a black and white image, the pixel color values are extracted and used to create triangular mesh. The values determine the height of the polygons.
+## How it works
 
-## Examples
+A seeded, layered value-noise generator creates a grayscale height field in the browser. Domain warping gives clouds their soft contours; dunes and ridges use different transformations of the field. Bright values become high points in a 129 × 129 vertex mesh, with a thin contour grid and height-based colors. The thumbnail shows the field used for the current landscape, alongside its seed.
 
-CodeSandbox with Orbital controls – https://codesandbox.io/s/modest-tharp-4oihk
+The scene renders only when something changes. It uses indexed buffer geometry, caps device pixel ratio at 2, and disposes old geometry and materials when generating a new landscape. Everything runs locally in the browser, with no uploads or external texture requests. Three.js and OrbitControls are served with the application.
 
-CodePen with static generation (no orbital controls) https://codepen.io/pbojinov/pen/NwexpM.
+The original image-based experiment remains in `js/index.js` and `assets/` for reference; those files are not included in the current build.
 
+## Local development and verification
 
-# Resources
-
-* https://threejs.org/docs/index.html#api/loaders/TextureLoader
-
-* https://threejs.org/docs/#examples/en/controls/OrbitControls
-
-* http://danni-three.blogspot.com/2013/09/threejs-heightmaps.html
-
-* https://github.com/neilcarpenter/Video-filter-effects-for-canvas
-
-* http://html5doctor.com/video-canvas-magic/
-
-
-## Cloudflare static deployment
-
-Local checkout: `/Users/petar/dev/heightmap.club`. Use Node 24 LTS.
+Use Node 24 LTS.
 
 ```sh
 npm ci
+npm test
 npm run build
 python3 -m http.server 4174 --bind 127.0.0.1 --directory dist
 ```
 
-The `dist/` folder contains only public browser assets. Deploy it as the Cloudflare Worker `heightmap` in the existing account, with custom domain `https://heightmap.petarbojinov.com`. The `wrangler.jsonc` configuration is ready for `npx wrangler deploy` after Wrangler authentication. Domains remain managed in the Cloudflare dashboard so deployments do not replace their settings.
+Generator tests check reproducibility, variation between seeds and presets, bounded finite heights, smooth neighboring samples, and settled edges. Browser checks cover the preset and view controls, regeneration, mobile layouts, touch cancellation, orbit/reset, and rendering on demand.
 
-Embed in a blog post:
+## Cloudflare static deployment
+
+The `dist/` folder contains only public browser assets. Deploy to the existing Cloudflare Worker `heightmap`, with custom domain `https://heightmap.petarbojinov.com`:
+
+```sh
+npx wrangler deploy --dry-run
+npx wrangler deploy
+```
+
+Custom domains remain managed in the Cloudflare dashboard so deployments do not replace their settings. Build output versions the changed CSS and scripts by content hash so existing browsers receive updates after a reload.
+
+## Embed
 
 ```html
 <iframe
   src="https://heightmap.petarbojinov.com/"
-  title="Image height map"
+  title="Interactive procedural landscape"
   loading="lazy"
   style="width: 100%; height: 640px; border: 0;"
   allow="fullscreen"
 ></iframe>
 ```
 
-Add a normal link to the demo as an alternative for readers who prefer a separate tab.
+The UI condenses at shorter embed heights. Touch gestures stay with the canvas: touch start/move listeners are non-passive, native scrolling is cancelled while interacting with the model, and overscroll is disabled inside the demo. Add a normal link for readers who prefer a separate tab.
 
-### Mobile interaction fix
+## Original experiments and references
 
-Orbit controls bind to the rendering canvas. Touch start/move listeners are explicitly non-passive and cancel native scrolling while interacting with the model; overscroll is disabled inside this full-screen demo. The camera fits the image to the current aspect ratio and device pixel ratio is capped at 2. Build output versions the changed CSS and control scripts by content hash so existing browsers receive fixes after a reload.
-
-The local touch regression fixture failed before the fix (neither touch start nor move cancelled) and passes after it (both cancelled, camera moves). Verified at 390×844 CSS pixels.
+- [Original CodeSandbox with orbit controls](https://codesandbox.io/s/modest-tharp-4oihk)
+- [Original static CodePen](https://codepen.io/pbojinov/pen/NwexpM)
+- [Three.js](https://threejs.org/)
+- [Height map tutorial](http://danni-three.blogspot.com/2013/09/threejs-heightmaps.html)
